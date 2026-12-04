@@ -1,16 +1,22 @@
-import { app, BrowserWindow, ipcMain } from "electron";
+import { app, BrowserWindow, ipcMain, dialog } from "electron";
 import * as path from "path";
 import * as os from "os";
 import * as pty from "node-pty";
 import * as fs from "fs";
 
+type Material = "acrylic" | "mica" | "tabbed" | "none";
+
 let mainWindow: BrowserWindow | null = null;
-let shellProcess: pty.IPty | null = null;
+
+// One pty per tab
+const shells = new Map<number, pty.IPty>();
+let nextShellId = 1;
+
+const isWin = process.platform === "win32";
+const isMac = process.platform === "darwin";
 
 const settingsPath = path.join(
-  app.isPackaged 
-    ? path.dirname(app.getPath("exe")) 
-    : path.join(__dirname, ".."),
+  app.isPackaged ? path.dirname(app.getPath("exe")) : path.join(__dirname, ".."),
   "settings.json"
 );
 
@@ -24,8 +30,19 @@ const defaultSettings = {
   cursorBlink: true,
   scrollback: 5000,
   cursorSmoothCaretAnimation: true,
+
+  // Glass
+  windowMaterial: "acrylic" as Material, // acrylic | mica | tabbed | none
+  backgroundOpacity: 0.18,               // tint strength over the glass (0 = clear, 1 = solid)
+  animations: true,                      // window open/close/minimize/maximize/move animations
+
+  // Background GIF (drawn behind the terminal text)
+  backgroundGif: "",                     // absolute path to a gif/png/jpg/webp, "" = none
+  gifOpacity: 0.35,                      // 0..1
+  gifFit: "cover",                       // cover | contain | fill
+
   theme: {
-    background: "#000000",
+    background: "#1c1c1e", // tint (macOS dark gray) color; opacity comes from backgroundOpacity
     foreground: "#ffffff",
     cursor: "#ffffff",
     cursorAccent: "#000000",
@@ -51,34 +68,59 @@ const defaultSettings = {
   startupEnabled: true,
 };
 
-function loadSettings() {
-  try {
-    console.log(settingsPath)
+type Settings = typeof defaultSettings;
 
+// Fills in keys added in newer versions so old settings.json files keep working
+function mergeSettings(raw: Partial<Settings>): Settings {
+  return {
+    ...defaultSettings,
+    ...raw,
+    theme: { ...defaultSettings.theme, ...(raw.theme ?? {}) },
+  };
+}
+
+function loadSettings(): Settings {
+  try {
     if (!fs.existsSync(settingsPath)) {
-      fs.writeFileSync(settingsPath, JSON.stringify(defaultSettings, null, 2), "utf-8");
+      writeSettings(defaultSettings);
       return defaultSettings;
     }
-    const raw = fs.readFileSync(settingsPath, "utf-8");
-    return JSON.parse(raw);
-  } catch {
+    return mergeSettings(JSON.parse(fs.readFileSync(settingsPath, "utf-8")));
+  } catch (err) {
+    console.error("loadSettings error:", err);
     return defaultSettings;
   }
 }
 
-function watchSettings() {
+function writeSettings(s: Settings): void {
+  fs.writeFileSync(settingsPath, JSON.stringify(s, null, 2), "utf-8");
+}
+
+function applyMaterial(material: Material): void {
+  if (!mainWindow || !isWin) return;
+  mainWindow.setBackgroundMaterial(material);
+}
+
+function broadcastSettings(s: Settings): void {
+  applyMaterial(s.windowMaterial);
+  send("settings:changed", s);
+}
+
+function watchSettings(): void {
+  let timer: NodeJS.Timeout | null = null;
   try {
-    if (fs.existsSync(settingsPath)) {
-      fs.watch(settingsPath, () => {
+    // fs.watch fires several times per save, and mid-write reads can be partial,
+    // so debounce before reading
+    fs.watch(settingsPath, () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
         try {
-          const raw = fs.readFileSync(settingsPath, "utf-8");
-          const settings = JSON.parse(raw);
-          mainWindow?.webContents.send("settings:changed", settings);
+          broadcastSettings(mergeSettings(JSON.parse(fs.readFileSync(settingsPath, "utf-8"))));
         } catch (err) {
           console.error("Settings error:", err);
         }
-      });
-    }
+      }, 120);
+    });
   } catch (err) {
     console.error("watchSettings error:", err);
   }
@@ -86,16 +128,33 @@ function watchSettings() {
 
 // ── WINDOW ───────────────────────────────────────────────
 
+function send(channel: string, payload: unknown): void {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send(channel, payload);
+  }
+}
+
 function createWindow(): void {
+  const settings = loadSettings();
+
   mainWindow = new BrowserWindow({
     width: 900,
     height: 600,
     minWidth: 500,
     minHeight: 300,
-    frame: false,
-    backgroundColor: "#000000",
-    vibrancy: "under-window",
-    visualEffectState: "active",
+    // frame:false removes the DWM frame, and on many Windows 11 builds that kills
+    // acrylic entirely. titleBarStyle "hidden" hides the title bar but keeps the
+    // DWM frame: acrylic works, plus native rounded corners, shadow and Snap.
+    ...(isWin ? { titleBarStyle: "hidden" as const } : { frame: false }),
+    backgroundColor: "#00000000",
+    ...(isWin ? { backgroundMaterial: settings.windowMaterial } : {}),
+    ...(isMac
+      ? {
+          vibrancy: "under-window" as const,
+          visualEffectState: "active" as const,
+          transparent: true,
+        }
+      : {}),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -105,93 +164,128 @@ function createWindow(): void {
     icon: path.join(__dirname, "../resources/icon.ico"),
   });
 
-   //mainWindow.webContents.openDevTools();
-
   mainWindow.loadFile(path.join(__dirname, "../index.html"));
+
+  // mainWindow.webContents.openDevTools();
+
+  // ── Window state → renderer (drives the animations) ──
+  const sendState = (state: string) => send("window:state", state);
+  mainWindow.on("maximize",   () => sendState("maximize"));
+  mainWindow.on("unmaximize", () => sendState("unmaximize"));
+  mainWindow.on("minimize",   () => sendState("minimize"));
+  mainWindow.on("restore",    () => sendState("restore"));
+
+  // "will-move" fires continuously while dragging; debounce it into start/end
+  let moving = false;
+  let moveTimer: NodeJS.Timeout | null = null;
+  mainWindow.on("will-move", () => {
+    if (!moving) {
+      moving = true;
+      send("window:move", true);
+    }
+    if (moveTimer) clearTimeout(moveTimer);
+    moveTimer = setTimeout(() => {
+      moving = false;
+      send("window:move", false);
+    }, 180);
+  });
 
   mainWindow.on("closed", () => {
     mainWindow = null;
-    shellProcess?.kill();
-    shellProcess = null;
+    for (const p of shells.values()) p.kill();
+    shells.clear();
   });
 }
 
-// ── SHELL ───────────────────────────────────────────────
+// ── SHELL (one per tab) ──────────────────────────────────
 
-function spawnShell(cols = 80, rows = 24): void {
-  const shell =
-    process.platform === "win32"
-      ? "powershell.exe"
-      : process.env.SHELL || "/bin/zsh";
+function spawnShell(cols = 80, rows = 24): number {
+  const id = nextShellId++;
+  const shell = isWin ? "powershell.exe" : process.env.SHELL || "/bin/zsh";
 
-  const args =
-    process.platform === "win32"
-      ? ["-NoLogo"]
-      : [];
+  const args = isWin
+    ? [
+        "-NoLogo",
+        "-NoExit",
+        "-Command",
+        `
+          function prompt {
+            $p = (Get-Location).Path -replace '\\\\','/'
+            # Tell the terminal the current folder (OSC 7) for the title bar.
+            # Written separately so PSReadLine doesn't count it in the prompt width.
+            [Console]::Write("$([char]27)]7;file://localhost/$p$([char]7)")
+            "φ $p > "
+          }
+          Clear-Host
+        `,
+      ]
+    : [];
 
-
-  shellProcess = pty.spawn(
-    "powershell.exe",
-    [
-      "-NoLogo",
-      "-NoExit",
-      "-Command",
-      `
-        function prompt {
-          $pwd = (Get-Location).Path -replace '\\\\','/'
-          "φ $pwd > "
-        }
-        Clear-Host
-      `
-    ],
-    {
-      name: "xterm-256color",
-      cols,
-      rows,
-      cwd: os.homedir(),
-      env: process.env as { [key: string]: string },
-    }
-  );
-
-
-  shellProcess.onData((data: string) => {
-    mainWindow?.webContents.send("shell:output", data);
+  const proc = pty.spawn(shell, args, {
+    name: "xterm-256color",
+    cols,
+    rows,
+    cwd: os.homedir(),
+    env: process.env as { [key: string]: string },
   });
 
-  shellProcess.onExit(({ exitCode }) => {
-    mainWindow?.webContents.send(
-      "shell:output",
-      `\r\n[Process exited with code ${exitCode}]\r\n`
-    );
+  shells.set(id, proc);
 
-    shellProcess = null;
+  proc.onData((data: string) => send("shell:output", { id, data }));
+
+  proc.onExit(({ exitCode }) => {
+    // Only notify the renderer if the tab didn't already close this shell itself
+    if (shells.delete(id)) send("shell:exit", { id, exitCode });
   });
+
+  return id;
 }
 
 // ── IPC SETTINGS ─────────────────────────────────────────
 
-ipcMain.handle("settings:get", () => {
-  return loadSettings();
+ipcMain.handle("settings:get", () => loadSettings());
+
+ipcMain.handle("settings:save", (_event, data: Settings) => {
+  const merged = mergeSettings(data);
+  writeSettings(merged);
+  broadcastSettings(merged);
 });
 
-ipcMain.handle("settings:save", (_event, data) => {
-  fs.writeFileSync(settingsPath, JSON.stringify(data, null, 2), "utf-8");
-
-  mainWindow?.webContents.send("settings:changed", data);
+// File picker for the background GIF
+ipcMain.handle("dialog:pickGif", async () => {
+  if (!mainWindow) return null;
+  const r = await dialog.showOpenDialog(mainWindow, {
+    title: "Choose a background image",
+    properties: ["openFile"],
+    filters: [{ name: "Images", extensions: ["gif", "apng", "png", "jpg", "jpeg", "webp"] }],
+  });
+  return r.canceled ? null : r.filePaths[0];
 });
 
 // ── SHELL IPC ───────────────────────────────────────────
 
-ipcMain.on("shell:input", (_event, input: string) => {
-  shellProcess?.write(input);
+ipcMain.handle("shell:create", (_e, { cols, rows }: { cols: number; rows: number }) =>
+  spawnShell(cols, rows)
+);
+
+ipcMain.on("shell:input", (_e, { id, data }: { id: number; data: string }) => {
+  shells.get(id)?.write(data);
 });
 
-ipcMain.on(
-  "shell:resize",
-  (_event, { cols, rows }: { cols: number; rows: number }) => {
-    shellProcess?.resize(cols, rows);
+ipcMain.on("shell:resize", (_e, { id, cols, rows }: { id: number; cols: number; rows: number }) => {
+  try {
+    shells.get(id)?.resize(cols, rows);
+  } catch {
+    /* pty may already be gone */
   }
-);
+});
+
+ipcMain.on("shell:close", (_e, id: number) => {
+  const p = shells.get(id);
+  if (!p) return;
+  shells.delete(id); // delete first so onExit doesn't echo back to the renderer
+  p.kill();
+});
 
 ipcMain.handle("shell:cwd", () => os.homedir());
 
@@ -207,15 +301,12 @@ ipcMain.on("window:maximize", () => {
 // ── APP START ────────────────────────────────────────────
 
 app.whenReady().then(() => {
-  spawnShell();
-  createWindow();
+  loadSettings(); // make sure settings.json exists before watching it
+  createWindow(); // the renderer opens the first tab itself
   watchSettings();
 
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      spawnShell();
-      createWindow();
-    }
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
 

@@ -1,11 +1,14 @@
 {
   "fontFamily": "'Fira'",
-  "fontSize": 13,
+  "fontSize": 14,
   "lineHeight": 1,
-  "cursorStyle": "block",
+  "cursorStyle": "bar",
   "cursorBlink": true,
   "scrollback": 5000,
   "cursorSmoothCaretAnimation": true,
+  "windowMaterial": "acrylic",
+  "backgroundOpacity": 0.45,
+  "animations": true,
   "theme": {
     "background": "#000000",
     "foreground": "#ffffff",
@@ -29,6 +32,6 @@
     "brightCyan": "#4ec9b0",
     "brightWhite": "#ffffff"
   },
-  "showIntro": false,
+  "showIntro": true,
   "startupEnabled": true
 }

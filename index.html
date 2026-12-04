@@ -6,12 +6,6 @@
 
   <title>Phi Term</title>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap"
-    rel="stylesheet"
-  />
-
   <!-- xterm.js -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css" />
   <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
@@ -25,16 +19,18 @@
       padding: 0;
     }
 
-
     :root {
-      --bg:       #000000;
-      --surface:  #111111;
-      --titlebar: #020202;
-      --border:   #1e1e1e;
+      /* Glass surfaces */
+      --tint:        rgba(0, 0, 0, .35);          /* set from settings at runtime */
+      --titlebar:    rgba(255, 255, 255, .05);
+      --border:      rgba(255, 255, 255, .08);
+      --panel:       rgba(18, 18, 18, .62);
+      --field:       rgba(0, 0, 0, .28);
+      --field-border:rgba(255, 255, 255, .09);
+      --hairline:    rgba(255, 255, 255, .07);
 
       --text:     #ffffff;
-      --text-dim: #555555;
-      --text-hi:  #ffffff;
+      --text-dim: rgba(255, 255, 255, .45);
 
       --green:  #89d185;
       --blue:   #569cd6;
@@ -45,16 +41,28 @@
 
       --font: "SfPro", sans-serif;
       --font-bold: "SfProBold", sans-serif;
-      --radius: 12px;
+      --radius: 8px; /* matches Windows 11 corner radius */
     }
 
-    @font-face { 
-        font-family: "Fira"; 
-        src: url("./resources/FIRACODE-MEDIUM.TTF");
-        format: ("truetype"); 
-        font-weight: 500; 
-        font-style: 
-        normal; 
+    @font-face {
+      font-family: "Fira";
+      src: url("./resources/FIRACODE-MEDIUM.TTF") format("truetype");
+      font-weight: 500;
+      font-style: normal;
+    }
+
+    @font-face {
+      font-family: "SfPro";
+      src: url("./resources/SFPRODISPLAYMEDIUM.OTF") format("opentype");
+      font-weight: 500;
+      font-style: normal;
+    }
+
+    @font-face {
+      font-family: "SfProBold";
+      src: url("./resources/SFPRODISPLAYBOLD.OTF") format("opentype");
+      font-weight: 700;
+      font-style: normal;
     }
 
     html, body {
@@ -72,24 +80,16 @@
       position: fixed;
       inset: 0;
       z-index: 9999;
-      background: #000;
+      background: rgba(0, 0, 0, .55);
+      backdrop-filter: blur(30px) saturate(140%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 0;
-      animation: introFadeIn .01s ease forwards;
       pointer-events: all;
     }
 
-    #intro.fade-out {
-      animation: introFadeOut 1.2s ease forwards;
-    }
-
-    @keyframes introFadeIn {
-      from { opacity: 0; }
-      to   { opacity: 1; }
-    }
+    #intro.fade-out { animation: introFadeOut 1.2s ease forwards; }
 
     @keyframes introFadeOut {
       from { opacity: 1; }
@@ -110,23 +110,6 @@
       to   { opacity: 1; transform: scale(1);   }
     }
 
-
-    @font-face {
-        font-family: "SfPro";
-        src: url(./resources/SFPRODISPLAYMEDIUM.OTF);
-        font-weight: 500; 
-        font-style: 
-        normal; 
-    }
-    
-
-    @font-face {
-      font-family: "SfProBold";
-      src: url("./resources/SFPRODISPLAYBOLD.OTF") format("opentype");
-      font-weight: 700;
-      font-style: normal;
-    }
-
     #intro-title {
       margin-top: 28px;
       font-family: var(--font);
@@ -144,7 +127,7 @@
       font-family: var(--font);
       font-size: 11px;
       letter-spacing: .18em;
-      color: #333;
+      color: rgba(255, 255, 255, .3);
       text-transform: uppercase;
       opacity: 0;
       animation: textRise .5s ease .75s forwards;
@@ -163,10 +146,100 @@
       height: 100vh;
       border-radius: var(--radius);
       overflow: hidden;
-      background: var(--bg);
+      background: var(--tint);
+      box-shadow: inset 0 0 0 .5px var(--hairline);
+      position: relative;
+      isolation: isolate;
+      transform-origin: 50% 50%;
+      will-change: transform, opacity;
+      transition:
+        background .25s ease,
+        transform  .22s cubic-bezier(.22,1,.36,1),
+        opacity    .22s ease;
+    }
+
+    /* ── macOS-STYLE GLASS LAYERS ───────────────────────────────────────────── */
+
+    /* Light from above: brighter top edge fading down, like macOS vibrancy */
+    #app::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      border-radius: inherit;
+      background:
+        linear-gradient(180deg,
+          rgba(255,255,255,.10) 0%,
+          rgba(255,255,255,.035) 38px,
+          rgba(255,255,255,0) 160px),
+        radial-gradient(120% 80% at 50% 0%, rgba(255,255,255,.05), transparent 70%);
       box-shadow:
-        0 22px 70px rgba(0,0,0,.72),
-        0 0 0 .5px rgba(255,255,255,.07);
+        inset 0 1px 0 rgba(255,255,255,.18),   /* bright top rim */
+        inset 0 0 0 1px rgba(255,255,255,.06); /* glass edge */
+    }
+
+    /* Fine grain: macOS glass is never perfectly smooth */
+    #app::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: .045;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    }
+
+    /* Text over glass needs a touch more contrast */
+    .xterm-rows { text-shadow: 0 0 1px rgba(0,0,0,.35); }
+
+    /* ── WINDOW ANIMATIONS ──────────────────────────────────────────────────── */
+
+    /* Open / restore */
+    #app.anim-enter { animation: appEnter .38s cubic-bezier(.22,1,.36,1) both; }
+    @keyframes appEnter {
+      from { opacity: 0; transform: scale(.96) translateY(10px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    /* Close */
+    #app.anim-close {
+      opacity: 0;
+      transform: scale(.94);
+      transition-duration: .18s;
+      transition-timing-function: cubic-bezier(.4,0,1,1);
+    }
+
+    /* Minimize — drop toward the taskbar */
+    #app.anim-minimize {
+      opacity: 0;
+      transform: scale(.88) translateY(40px);
+      transition-duration: .2s;
+      transition-timing-function: cubic-bezier(.4,0,1,1);
+    }
+
+    /* Maximize / unmaximize — content settles into the new size */
+    #app.anim-resize { animation: appResize .3s cubic-bezier(.22,1,.36,1) both; }
+    @keyframes appResize {
+      from { opacity: .55; transform: scale(.985); }
+      to   { opacity: 1;   transform: none; }
+    }
+
+    /* While dragging the window */
+    #app.anim-moving {
+      opacity: .9;
+      transform: scale(.994);
+      transition-duration: .14s;
+    }
+
+    /* Turned off in settings or by the OS */
+    #app.no-anim {
+      animation: none !important;
+      transition: background .25s ease !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #app { animation: none !important; transition: none !important; }
     }
 
     /* ── TITLE BAR ──────────────────────────────────────────────────────────── */
@@ -178,17 +251,67 @@
       height: 38px;
       padding: 0 14px;
       background: var(--titlebar);
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid rgba(0,0,0,.25);
+      box-shadow: 0 1px 0 rgba(255,255,255,.05);
       flex-shrink: 0;
       user-select: none;
       -webkit-app-region: drag;
     }
 
-    /* Traffic lights — left */
+    .title-left {
+      display: flex;
+      align-items: center;
+      -webkit-app-region: no-drag;
+    }
+
+    #logo {
+      width: 17px;
+      height: 17px;
+      object-fit: contain;
+      opacity: .7;
+    }
+
+    #title-center {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    #title-center-text {
+      font-family: var(--font-bold);
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, .4);
+    }
+
+    #btn-settings {
+      pointer-events: all;
+      -webkit-app-region: no-drag;
+      background: none;
+      border: none;
+      padding: 1px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: .45;
+      transition: opacity .15s, transform .2s;
+      border-radius: 4px;
+    }
+    #btn-settings:hover { opacity: .75; transform: rotate(30deg); }
+    #btn-settings:focus { outline: none; }
+    #btn-settings img   { width: 13px; height: 13px; object-fit: contain; display: block; }
+
+    /* Traffic lights — right */
     .tl {
       display: flex;
       align-items: center;
       gap: 7px;
+      margin-left: auto;
       -webkit-app-region: no-drag;
       z-index: 1;
     }
@@ -205,124 +328,154 @@
       align-items: center;
       justify-content: center;
       transition: filter .12s;
+      box-shadow: 0 0 0 .5px rgba(255, 255, 255, 0.3) inset;
     }
-
     .tl-btn:focus { outline: none; }
     .tl-btn:hover { filter: brightness(1.15); }
 
-    .tl-c { background: #ff5f57; box-shadow: 0 0 0 .5px rgba(0,0,0,.3) inset; }
-    .tl-m { background: #febc2e; box-shadow: 0 0 0 .5px rgba(0,0,0,.3) inset; }
-    .tl-z { background: #28c840; box-shadow: 0 0 0 .5px rgba(0,0,0,.3) inset; }
+    .tl-c { background: #ff5f57; }
+    .tl-m { background: #febc2e; }
+    .tl-z { background: #28c840; }
 
-    .tl-btn::after {
-      content: '';
-      position: absolute;
+    /* Hover icons (SVG). Without these rules the SVG falls back to the
+       browser default: black fill, always visible. */
+    .tl-btn svg {
+      width: 8px;
+      height: 8px;
+      display: block;
       opacity: 0;
       transition: opacity .1s;
-      font-size: 8px;
-      font-weight: 700;
-      color: rgba(0,0,0,.6);
-      line-height: 1;
+      fill: none;
+      stroke: rgba(0,0,0,.55);
+      stroke-width: 1.4;
+      stroke-linecap: round;
+      pointer-events: none;
     }
-    .tl:hover .tl-btn::after { opacity: 1; }
-    .tl-c::after { content: '×'; font-size: 10px; }
-    .tl-m::after { content: '–'; }
-    .tl-z::after { content: '⤢'; font-size: 7px; }
+    .tl-z svg { fill: rgba(0,0,0,.55); stroke: none; }
+    .tl:hover .tl-btn svg { opacity: 1; }
 
-    /* Center label + settings button wrapper */
-    #title-center {
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
+    /* ── TABS ───────────────────────────────────────────────────────────────── */
+
+    #tabbar {
       display: flex;
       align-items: center;
-      gap: 7px;
-      pointer-events: none;
+      height: 32px;
+      padding: 0 8px;
+      gap: 4px;
+      flex-shrink: 0;
+      border-bottom: 1px solid rgba(0,0,0,.2);
+      box-shadow: 0 1px 0 rgba(255,255,255,.04);
+      font-family: var(--font);
+      user-select: none;
+      -webkit-app-region: no-drag;
+    }
+
+    #tabs {
+      display: flex;
+      gap: 4px;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    #tabs::-webkit-scrollbar { display: none; }
+
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 24px;
+      max-width: 180px;
+      min-width: 70px;
+      padding: 0 6px 0 10px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      color: rgba(255,255,255,.45);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background .12s, color .12s;
+    }
+    .tab:hover  { background: rgba(255,255,255,.06); color: rgba(255,255,255,.75); }
+    .tab.active { background: rgba(255,255,255,.12); color: #fff; }
+
+    .tab-title {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    #title-center-text {
-      font-family: var(--font-bold);
-      font-size: 11.5px;
-      color: rgba(255,255,255,.35);
-    }
-
-    /* Settings icon button */
-    #btn-settings {
-      pointer-events: all;
-      -webkit-app-region: no-drag;
+    .tab-x,
+    #tab-new {
       background: none;
       border: none;
-      padding: 1px;
+      color: rgba(255,255,255,.4);
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0.45;
-      transition: opacity .15s, transform .2s;
       border-radius: 4px;
+      line-height: 1;
+      transition: background .12s, color .12s;
     }
-    #btn-settings:hover  { opacity: 0.75; transform: rotate(30deg); }
-    #btn-settings:focus  { outline: none; }
-    #btn-settings img    { width: 13px; height: 13px; object-fit: contain; display: block; }
+    .tab-x { width: 16px; height: 16px; font-size: 13px; opacity: 0; }
+    .tab:hover .tab-x,
+    .tab.active .tab-x { opacity: 1; }
+    .tab-x:hover,
+    #tab-new:hover { background: rgba(255,255,255,.12); color: #fff; }
+    .tab-x:focus,
+    #tab-new:focus { outline: none; }
+    #tab-new { width: 24px; height: 24px; font-size: 16px; flex-shrink: 0; }
 
-    /* Logo — left */
-    .title-left {
-      display: flex;
-      align-items: center;
-      -webkit-app-region: no-drag;
-    }
-
-    #logo {
-      width: 17px;
-      height: 17px;
-      object-fit: contain;
-      opacity: .7;
-    }
-
-    /* Traffic lights pushed to the right */
-    .tl { margin-left: auto; }
-
-    /* ── TERMINAL ───────────────────────────────────────────────────────────── */
+    /* ── TERMINAL AREA ──────────────────────────────────────────────────────── */
 
     #term-container {
       flex: 1;
+      position: relative;
       overflow: hidden;
-      padding: 6px 8px;
       -webkit-app-region: no-drag;
     }
 
-    .xterm {
+    /* Background GIF sits under the terminals */
+    #gif-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
       height: 100%;
-      background: var(--term-bg) !important;
+      object-fit: cover;
+      z-index: 0;
+      pointer-events: none;
+      user-select: none;
     }
+    #gif-layer[hidden] { display: none; }
 
-    .xterm-viewport {
-      background-color: var(--term-bg) !important;
+    /* One pane per tab; only the active one is shown */
+    .term-pane {
+      position: absolute;
+      inset: 0;
+      padding: 6px 8px;
+      display: none;
+      z-index: 1;
     }
+    .term-pane.active    { display: block; }
+    .term-pane.measuring { display: block; visibility: hidden; } /* laid out but invisible, so fit() works */
 
-    .xterm-screen {
-      background: var(--term-bg) !important;
-    }
+    .xterm { height: 100%; }
 
+    .xterm,
+    .xterm-viewport,
+    .xterm-screen,
     .xterm-rows {
-      background: var(--term-bg) !important;
+      background: transparent !important;
     }
 
-    /* Block cursor glow */
     .xterm-cursor-layer .xterm-cursor {
       box-shadow: 0 0 6px 1px rgba(255,255,255,.55) !important;
     }
 
     .xterm-viewport::-webkit-scrollbar       { width: 5px; }
-    .xterm-viewport::-webkit-scrollbar-track { background: #000; }
+    .xterm-viewport::-webkit-scrollbar-track { background: transparent; }
     .xterm-viewport::-webkit-scrollbar-thumb {
       background: rgba(255,255,255,.15);
       border-radius: 3px;
     }
-    .xterm-viewport::-webkit-scrollbar-thumb:hover {
-      background: rgba(255,255,255,.28);
-    }
+    .xterm-viewport::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.28); }
 
     /* ── SETTINGS PANEL ─────────────────────────────────────────────────────── */
 
@@ -335,7 +488,7 @@
       transition: background .2s;
     }
     #settings-overlay.open {
-      background: rgba(0,0,0,.45);
+      background: rgba(0,0,0,.25);
       pointer-events: all;
     }
 
@@ -347,10 +500,13 @@
       transform: translateX(-50%) translateY(-6px);
       width: 400px;
       max-height: calc(100vh - 70px);
-      background: #111;
-      border: 1px solid #222;
+      background: var(--panel);
+      backdrop-filter: blur(28px) saturate(160%);
+      border: 1px solid var(--border);
       border-radius: 10px;
-      box-shadow: 0 16px 48px rgba(0,0,0,.7), 0 0 0 .5px rgba(255,255,255,.05);
+      box-shadow:
+        0 16px 48px rgba(0,0,0,.45),
+        inset 0 1px 0 rgba(255,255,255,.06);
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -369,41 +525,36 @@
       align-items: center;
       justify-content: space-between;
       padding: 12px 16px 10px;
-      border-bottom: 1px solid #1e1e1e;
+      border-bottom: 1px solid var(--hairline);
       flex-shrink: 0;
     }
     .sp-header-title {
-      font-family: var(--font);
       font-size: 11px;
       letter-spacing: .14em;
       text-transform: uppercase;
-      color: rgba(255,255,255,.4);
+      color: rgba(255,255,255,.45);
     }
     .sp-close {
       background: none;
       border: none;
-      color: rgba(255,255,255,.3);
+      color: rgba(255,255,255,.35);
       font-size: 16px;
       cursor: pointer;
       line-height: 1;
       padding: 0 2px;
       transition: color .12s;
     }
-    .sp-close:hover  { color: rgba(255,255,255,.7); }
-    .sp-close:focus  { outline: none; }
+    .sp-close:hover { color: rgba(255,255,255,.8); }
+    .sp-close:focus { outline: none; }
 
-    /* Scrollable body */
-    .sp-body {
-      overflow-y: auto;
-      flex: 1;
-    }
+    .sp-body { overflow-y: auto; flex: 1; }
     .sp-body::-webkit-scrollbar       { width: 4px; }
     .sp-body::-webkit-scrollbar-track { background: transparent; }
-    .sp-body::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 2px; }
+    .sp-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 2px; }
 
     .sp-section {
       padding: 12px 16px;
-      border-bottom: 1px solid #181818;
+      border-bottom: 1px solid var(--hairline);
     }
     .sp-section:last-child { border-bottom: none; }
 
@@ -411,11 +562,10 @@
       font-size: 9.5px;
       letter-spacing: .16em;
       text-transform: uppercase;
-      color: rgba(255,255,255,.22);
+      color: rgba(255,255,255,.28);
       margin-bottom: 10px;
     }
 
-    /* Generic row */
     .sp-row {
       display: flex;
       align-items: center;
@@ -423,54 +573,15 @@
       padding: 5px 0;
       gap: 12px;
     }
-    .sp-row-label {
-      font-size: 11.5px;
-      color: rgba(255,255,255,.55);
-      font-family: var(--font);
-      letter-spacing: .02em;
-      flex-shrink: 0;
-    }
-
-    /* Toggle switch */
-    .sp-toggle {
-      position: relative;
-      width: 32px;
-      height: 18px;
-      flex-shrink: 0;
-    }
-    .sp-toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
-    .sp-toggle-track {
-      position: absolute;
-      inset: 0;
-      border-radius: 9px;
-      background: #2a2a2a;
-      transition: background .18s;
-      cursor: pointer;
-    }
-    .sp-toggle input:checked + .sp-toggle-track { background: #3a7d44; }
-    .sp-toggle-track::after {
-      content: '';
-      position: absolute;
-      top: 3px; left: 3px;
-      width: 12px; height: 12px;
-      border-radius: 50%;
-      background: rgba(255,255,255,.55);
-      transition: transform .18s, background .18s;
-    }
-    .sp-toggle input:checked + .sp-toggle-track::after {
-      transform: translateX(14px);
-      background: #fff;
-    }
-
-    /* Checkbox */
+    .sp-row-label,
     .sp-cb-label {
       font-size: 11.5px;
-      color: rgba(255,255,255,.55);
-      font-family: var(--font);
+      color: rgba(255,255,255,.6);
       letter-spacing: .02em;
-      cursor: pointer;
-      flex: 1;
     }
+    .sp-row-label { flex-shrink: 0; }
+    .sp-cb-label  { cursor: pointer; flex: 1; }
+
     .sp-checkbox {
       width: 13px;
       height: 13px;
@@ -479,42 +590,59 @@
       flex-shrink: 0;
     }
 
-    /* Number / text input */
-    .sp-input {
-      background: #0d0d0d;
-      border: 1px solid #252525;
+    .sp-input,
+    .sp-select,
+    .sp-color-hex {
+      background: var(--field);
+      border: 1px solid var(--field-border);
       border-radius: 5px;
-      color: rgba(255,255,255,.7);
+      color: rgba(255,255,255,.75);
+      outline: none;
+      transition: border-color .13s;
+    }
+    .sp-input:focus,
+    .sp-select:focus,
+    .sp-color-hex:focus { border-color: rgba(255,255,255,.22); }
+
+    .sp-input {
       font-family: "Fira", monospace;
       font-size: 11px;
       padding: 3px 7px;
       text-align: right;
-      outline: none;
-      transition: border-color .13s;
       min-width: 0;
     }
-    .sp-input:focus { border-color: #383838; }
     .sp-input[type=number] { width: 66px; }
     .sp-input[type=text]   { width: 170px; }
 
-    /* Select */
     .sp-select {
-      background: #0d0d0d;
-      border: 1px solid #252525;
-      border-radius: 5px;
-      color: rgba(255,255,255,.7);
       font-family: var(--font);
       font-size: 11px;
       padding: 3px 7px;
-      outline: none;
       cursor: pointer;
-      transition: border-color .13s;
       width: 110px;
     }
-    .sp-select:focus { border-color: #383838; }
-    .sp-select option { background: #111; }
+    .sp-select option { background: #1a1a1a; }
 
-    /* Color swatch + input */
+    /* Opacity sliders */
+    .sp-range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sp-range {
+      width: 130px;
+      accent-color: rgba(255,255,255,.7);
+      cursor: pointer;
+    }
+    .sp-range-val {
+      font-family: "Fira", monospace;
+      font-size: 10.5px;
+      color: rgba(255,255,255,.55);
+      width: 34px;
+      text-align: right;
+    }
+
+    /* Colors */
     .sp-color-row {
       display: flex;
       align-items: center;
@@ -524,8 +652,7 @@
     }
     .sp-color-label {
       font-size: 11px;
-      color: rgba(255,255,255,.45);
-      font-family: var(--font);
+      color: rgba(255,255,255,.5);
       flex: 1;
       min-width: 0;
     }
@@ -536,12 +663,12 @@
       flex-shrink: 0;
     }
     .sp-color-swatch {
-      width: 16px; height: 16px;
+      width: 16px;
+      height: 16px;
       border-radius: 4px;
-      border: 1px solid rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.15);
       cursor: pointer;
       flex-shrink: 0;
-      padding: 0;
       overflow: hidden;
     }
     .sp-color-swatch input[type=color] {
@@ -555,33 +682,23 @@
     }
     .sp-color-hex {
       width: 78px;
-      background: #0d0d0d;
-      border: 1px solid #252525;
-      border-radius: 5px;
-      color: rgba(255,255,255,.6);
       font-family: "Fira", monospace;
       font-size: 10.5px;
       padding: 2px 6px;
-      outline: none;
-      transition: border-color .13s;
     }
-    .sp-color-hex:focus { border-color: #383838; }
 
-    /* Colors grid — 2 columns */
     .sp-colors-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 0 16px;
     }
 
-    /* Footer */
     .sp-actions {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       padding: 10px 16px 13px;
       gap: 8px;
-      border-top: 1px solid #1a1a1a;
+      border-top: 1px solid var(--hairline);
       flex-shrink: 0;
     }
     .sp-msg {
@@ -594,12 +711,12 @@
     .sp-msg.visible { opacity: 1; }
     .sp-msg.error   { color: var(--red); }
 
-    .sp-save {
-      margin-left: auto;
-      background: #1a1a1a;
-      border: 1px solid #2a2a2a;
+    .sp-save,
+    .sp-btn {
+      background: rgba(255,255,255,.06);
+      border: 1px solid var(--field-border);
       border-radius: 6px;
-      color: rgba(255,255,255,.6);
+      color: rgba(255,255,255,.7);
       font-family: var(--font);
       font-size: 10.5px;
       letter-spacing: .08em;
@@ -607,8 +724,11 @@
       cursor: pointer;
       transition: background .13s, color .13s, border-color .13s;
     }
-    .sp-save:hover  { background: #222; color: #fff; border-color: #333; }
-    .sp-save:focus  { outline: none; }
+    .sp-save { margin-left: auto; }
+    .sp-save:hover,
+    .sp-btn:hover { background: rgba(255,255,255,.11); color: #fff; border-color: rgba(255,255,255,.2); }
+    .sp-save:focus,
+    .sp-btn:focus { outline: none; }
   </style>
 </head>
 
@@ -624,33 +744,41 @@
 <!-- ── APP ───────────────────────────────────────────────────────────────────── -->
 <div id="app">
 
-  <!-- TITLE BAR -->
   <div id="titlebar">
-
-    <!-- LEFT: logo -->
     <div class="title-left">
       <img src="./resources/CSL.png" id="logo" />
     </div>
 
-    <!-- CENTER: session label + settings button -->
     <div id="title-center">
-      <span id="title-center-text">Phi</span>
+      <span id="title-center-text"><span id="title-name">Phi </span><span id="title-sep"></span><span id="title-path">~</span></span>
       <button id="btn-settings" title="Settings">
         <img src="./resources/setting.png" alt="settings" />
       </button>
     </div>
 
-    <!-- RIGHT: traffic lights -->
     <div class="tl">
-      <button class="tl-btn tl-z" id="btn-zoom"></button>
-      <button class="tl-btn tl-m" id="btn-min"></button>
-      <button class="tl-btn tl-c" id="btn-close"></button>
+      <button class="tl-btn tl-z" id="btn-zoom" title="Maximize">
+        <svg viewBox="0 0 8 8"><path d="M1.2 1.2h3.6L1.2 4.8zM6.8 6.8H3.2l3.6-3.6z"/></svg>
+      </button>
+      <button class="tl-btn tl-m" id="btn-min" title="Minimize">
+        <svg viewBox="0 0 8 8"><path d="M1.5 4h5"/></svg>
+      </button>
+      <button class="tl-btn tl-c" id="btn-close" title="Close">
+        <svg viewBox="0 0 8 8"><path d="M2 2l4 4M6 2L2 6"/></svg>
+      </button>
     </div>
-
   </div>
 
-  <!-- TERMINAL -->
-  <div id="term-container"></div>
+  <!-- Tabs -->
+  <div id="tabbar">
+    <div id="tabs"></div>
+    <button id="tab-new" title="New tab (Ctrl+Shift+T)">+</button>
+  </div>
+
+  <!-- Terminals (one pane per tab) + background GIF -->
+  <div id="term-container">
+    <img id="gif-layer" alt="" hidden />
+  </div>
 
 </div>
 
@@ -665,7 +793,60 @@
 
     <div class="sp-body">
 
-      <!-- ── Startup ── -->
+      <!-- Window / glass -->
+      <div class="sp-section">
+        <div class="sp-section-label">Window</div>
+        <div class="sp-row">
+          <span class="sp-row-label">Material</span>
+          <select class="sp-select" id="s-windowMaterial">
+            <option value="acrylic">Acrylic</option>
+            <option value="mica">Mica</option>
+            <option value="tabbed">Tabbed</option>
+            <option value="none">Solid</option>
+          </select>
+        </div>
+        <div class="sp-row">
+          <span class="sp-row-label">Tint opacity</span>
+          <div class="sp-range-wrap">
+            <input type="range" class="sp-range" id="s-backgroundOpacity" min="0" max="1" step="0.05" />
+            <span class="sp-range-val" id="v-backgroundOpacity"></span>
+          </div>
+        </div>
+        <div class="sp-row">
+          <label class="sp-cb-label" for="s-animations">Window animations</label>
+          <input type="checkbox" class="sp-checkbox" id="s-animations" />
+        </div>
+      </div>
+
+      <!-- Background GIF -->
+      <div class="sp-section">
+        <div class="sp-section-label">Background GIF</div>
+        <div class="sp-row">
+          <span class="sp-row-label">Path</span>
+          <input type="text" class="sp-input" id="s-backgroundGif" placeholder="C:\path\to\file.gif" />
+        </div>
+        <div class="sp-row">
+          <span class="sp-row-label"></span>
+          <button class="sp-btn" id="btn-browse-gif">Browse…</button>
+        </div>
+        <div class="sp-row">
+          <span class="sp-row-label">GIF opacity</span>
+          <div class="sp-range-wrap">
+            <input type="range" class="sp-range" id="s-gifOpacity" min="0" max="1" step="0.05" />
+            <span class="sp-range-val" id="v-gifOpacity"></span>
+          </div>
+        </div>
+        <div class="sp-row">
+          <span class="sp-row-label">Fit</span>
+          <select class="sp-select" id="s-gifFit">
+            <option value="cover">Cover</option>
+            <option value="contain">Contain</option>
+            <option value="fill">Stretch</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Startup -->
       <div class="sp-section">
         <div class="sp-section-label">Startup</div>
         <div class="sp-row">
@@ -678,7 +859,7 @@
         </div>
       </div>
 
-      <!-- ── Font ── -->
+      <!-- Font -->
       <div class="sp-section">
         <div class="sp-section-label">Font</div>
         <div class="sp-row">
@@ -695,7 +876,7 @@
         </div>
       </div>
 
-      <!-- ── Cursor ── -->
+      <!-- Cursor -->
       <div class="sp-section">
         <div class="sp-section-label">Cursor</div>
         <div class="sp-row">
@@ -716,7 +897,7 @@
         </div>
       </div>
 
-      <!-- ── Terminal ── -->
+      <!-- Terminal -->
       <div class="sp-section">
         <div class="sp-section-label">Terminal</div>
         <div class="sp-row">
@@ -725,167 +906,19 @@
         </div>
       </div>
 
-      <!-- ── Theme: base colors ── -->
+      <!-- Theme: base (rows generated by script) -->
       <div class="sp-section">
         <div class="sp-section-label">Theme — Base</div>
-        <div class="sp-color-row">
-          <span class="sp-color-label">Background</span>
-          <div class="sp-color-wrap">
-            <div class="sp-color-swatch" id="sw-background"><input type="color" id="cp-background" /></div>
-            <input type="text" class="sp-color-hex" id="s-background" maxlength="25" />
-          </div>
-        </div>
-        <div class="sp-color-row">
-          <span class="sp-color-label">Foreground</span>
-          <div class="sp-color-wrap">
-            <div class="sp-color-swatch" id="sw-foreground"><input type="color" id="cp-foreground" /></div>
-            <input type="text" class="sp-color-hex" id="s-foreground" maxlength="25" />
-          </div>
-        </div>
-        <div class="sp-color-row">
-          <span class="sp-color-label">Cursor</span>
-          <div class="sp-color-wrap">
-            <div class="sp-color-swatch" id="sw-cursor"><input type="color" id="cp-cursor" /></div>
-            <input type="text" class="sp-color-hex" id="s-cursor" maxlength="25" />
-          </div>
-        </div>
-        <div class="sp-color-row">
-          <span class="sp-color-label">Cursor accent</span>
-          <div class="sp-color-wrap">
-            <div class="sp-color-swatch" id="sw-cursorAccent"><input type="color" id="cp-cursorAccent" /></div>
-            <input type="text" class="sp-color-hex" id="s-cursorAccent" maxlength="25" />
-          </div>
-        </div>
-        <div class="sp-color-row">
-          <span class="sp-color-label">Selection</span>
-          <div class="sp-color-wrap">
-            <div class="sp-color-swatch" id="sw-selectionBackground" style="background:rgba(255,255,255,0.18)"></div>
-            <input type="text" class="sp-color-hex" id="s-selectionBackground" maxlength="40" />
-          </div>
-        </div>
+        <div id="base-colors"></div>
       </div>
 
-      <!-- ── Theme: ANSI colors ── -->
+      <!-- Theme: ANSI (rows generated by script) -->
       <div class="sp-section">
         <div class="sp-section-label">Theme — ANSI Colors</div>
-        <div class="sp-colors-grid">
-          <!-- normal -->
-          <div class="sp-color-row">
-            <span class="sp-color-label">Black</span>
-            <div class="sp-color-wrap">
-              <div class="sp-color-swatch" id="sw-black"><input type="color" id="cp-black" /></div>
-              <input type="text" class="sp-color-hex" id="s-black" maxlength="25" />
-            </div>
-          </div>
-          <div class="sp-color-row">
-            <span class="sp-color-label">Bright Black</span>
-            <div class="sp-color-wrap">
-              <div class="sp-color-swatch" id="sw-brightBlack"><input type="color" id="cp-brightBlack" /></div>
-              <input type="text" class="sp-color-hex" id="s-brightBlack" maxlength="25" />
-            </div>
-          </div>
-          <div class="sp-color-row">
-            <span class="sp-color-label">Red</span>
-            <div class="sp-color-wrap">
-              <div class="sp-color-swatch" id="sw-red"><input type="color" id="cp-red" /></div>
-              <input type="text" class="sp-color-hex" id="s-red" maxlength="25" />
-            </div>
-          </div>
-          <div class="sp-color-row">
-            <span class="sp-color-label">Bright Red</span>
-            <div class="sp-color-wrap">
-              <div class="sp-color-swatch" id="sw-brightRed"><input type="color" id="cp-brightRed" /></div>
-              <input type="text" class="sp-color-hex" id="s-brightRed" maxlength="25" />
-            </div>
-          </div>
-          <div class="sp-color-row">
-            <span class="sp-color-label">Green</span>
-            <div class="sp-color-wrap">
-              <div class="sp-color-swatch" id="sw-green"><input type="color" id="cp-green" /></div>
-              <input type="text" class="sp-color-hex" id="s-green" maxlength="25" />
-            </div>
-          </div>
-          <div class="sp-color-row">
-            <span class="sp-color-label">Bright Green</span>
-            <div class="sp-color-wrap">
-              <div class="sp-color-swatch" id="sw-brightGreen"><input type="color" id="cp-brightGreen" /></div>
-              <input type="text" class="sp-color-hex" id="s-brightGreen" maxlength="25" />
-            </div>
-          </div>
-          <div class="sp-color-row">
-            <span class="sp-color-label">Yellow</span>
-            <div class="sp-color-wrap">
-              <div class="sp-color-swatch" id="sw-yellow"><input type="color" id="cp-yellow" /></div>
-              <input type="text" class="sp-color-hex" id="s-yellow" maxlength="25" />
-            </div>
-          </div>
-          <div class="sp-color-row">
-            <span class="sp-color-label">Bright Yellow</span>
-            <div class="sp-color-wrap">
-              <div class="sp-color-swatch" id="sw-brightYellow"><input type="color" id="cp-brightYellow" /></div>
-              <input type="text" class="sp-color-hex" id="s-brightYellow" maxlength="25" />
-            </div>
-          </div>
-          <div class="sp-color-row">
-            <span class="sp-color-label">Blue</span>
-            <div class="sp-color-wrap">
-              <div class="sp-color-swatch" id="sw-blue"><input type="color" id="cp-blue" /></div>
-              <input type="text" class="sp-color-hex" id="s-blue" maxlength="25" />
-            </div>
-          </div>
-          <div class="sp-color-row">
-            <span class="sp-color-label">Bright Blue</span>
-            <div class="sp-color-wrap">
-              <div class="sp-color-swatch" id="sw-brightBlue"><input type="color" id="cp-brightBlue" /></div>
-              <input type="text" class="sp-color-hex" id="s-brightBlue" maxlength="25" />
-            </div>
-          </div>
-          <div class="sp-color-row">
-            <span class="sp-color-label">Magenta</span>
-            <div class="sp-color-wrap">
-              <div class="sp-color-swatch" id="sw-magenta"><input type="color" id="cp-magenta" /></div>
-              <input type="text" class="sp-color-hex" id="s-magenta" maxlength="25" />
-            </div>
-          </div>
-          <div class="sp-color-row">
-            <span class="sp-color-label">Bright Magenta</span>
-            <div class="sp-color-wrap">
-              <div class="sp-color-swatch" id="sw-brightMagenta"><input type="color" id="cp-brightMagenta" /></div>
-              <input type="text" class="sp-color-hex" id="s-brightMagenta" maxlength="25" />
-            </div>
-          </div>
-          <div class="sp-color-row">
-            <span class="sp-color-label">Cyan</span>
-            <div class="sp-color-wrap">
-              <div class="sp-color-swatch" id="sw-cyan"><input type="color" id="cp-cyan" /></div>
-              <input type="text" class="sp-color-hex" id="s-cyan" maxlength="25" />
-            </div>
-          </div>
-          <div class="sp-color-row">
-            <span class="sp-color-label">Bright Cyan</span>
-            <div class="sp-color-wrap">
-              <div class="sp-color-swatch" id="sw-brightCyan"><input type="color" id="cp-brightCyan" /></div>
-              <input type="text" class="sp-color-hex" id="s-brightCyan" maxlength="25" />
-            </div>
-          </div>
-          <div class="sp-color-row">
-            <span class="sp-color-label">White</span>
-            <div class="sp-color-wrap">
-              <div class="sp-color-swatch" id="sw-white"><input type="color" id="cp-white" /></div>
-              <input type="text" class="sp-color-hex" id="s-white" maxlength="25" />
-            </div>
-          </div>
-          <div class="sp-color-row">
-            <span class="sp-color-label">Bright White</span>
-            <div class="sp-color-wrap">
-              <div class="sp-color-swatch" id="sw-brightWhite"><input type="color" id="cp-brightWhite" /></div>
-              <input type="text" class="sp-color-hex" id="s-brightWhite" maxlength="25" />
-            </div>
-          </div>
-        </div>
+        <div class="sp-colors-grid" id="ansi-colors"></div>
       </div>
 
-    </div><!-- /.sp-body -->
+    </div>
 
     <div class="sp-actions">
       <span class="sp-msg" id="sp-msg"></span>
@@ -896,236 +929,577 @@
 </div>
 
 <script type="module">
-  // ── LOAD SETTINGS FIRST ─────────────────────────────────────────────────────
-  const settings = await window.electronAPI.getSettings();
+  const api = window.electronAPI;
+
+  // ── GLASS HELPERS ───────────────────────────────────────────────────────────
+  // theme.background is the tint color, backgroundOpacity its strength.
+  // xterm itself always draws a transparent background so the glass shows.
+
+  function toRgba(color, alpha) {
+    const c = (color ?? "").trim();
+    const m6 = /^#([0-9a-f]{6})$/i.exec(c);
+    const m3 = /^#([0-9a-f]{3})$/i.exec(c);
+    let hex = m6?.[1] ?? (m3 ? m3[1].split("").map(ch => ch + ch).join("") : null);
+    if (!hex) return c || `rgba(0,0,0,${alpha})`; // already rgba()/named: use as-is
+    const n = parseInt(hex, 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+  }
+
+  function applyGlass(s) {
+    const opacity = Number.isFinite(s.backgroundOpacity) ? s.backgroundOpacity : 0.35;
+    document.documentElement.style.setProperty("--tint", toRgba(s.theme?.background ?? "#000000", opacity));
+  }
+
+  function xtermTheme(s) {
+    return { ...(s.theme ?? {}), background: "#00000000" };
+  }
+
+  // Keys that belong to the app, not to xterm
+  const APP_ONLY_KEYS = [
+    "showIntro", "startupEnabled", "windowMaterial", "backgroundOpacity", "animations",
+    "backgroundGif", "gifOpacity", "gifFit",
+  ];
+
+  function buildXtermOptions(s) {
+    const opts = { ...s };
+    APP_ONLY_KEYS.forEach(k => delete opts[k]);
+    return { ...opts, theme: xtermTheme(s), allowTransparency: true };
+  }
+
+  // ── LOAD SETTINGS ───────────────────────────────────────────────────────────
+  const settings = await api.getSettings();
+  applyGlass(settings);
+
+  // ── WINDOW ANIMATIONS ───────────────────────────────────────────────────────
+  const appEl = document.getElementById("app");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let currentSettings = settings;
+
+  const animationsOn = () => currentSettings.animations !== false && !reducedMotion.matches;
+
+  function syncAnimToggle() {
+    appEl.classList.toggle("no-anim", !animationsOn());
+  }
+  syncAnimToggle();
+
+  // Restart a keyframe animation even if the class is already present
+  function replay(cls) {
+    if (!animationsOn()) return;
+    appEl.classList.remove("anim-enter", "anim-resize");
+    void appEl.offsetWidth; // force reflow
+    appEl.classList.add(cls);
+    const done = (e) => {
+      if (e.target !== appEl) return; // ignore bubbling from children
+      appEl.classList.remove(cls);
+      appEl.removeEventListener("animationend", done);
+    };
+    appEl.addEventListener("animationend", done);
+  }
+
+  // Play a transition class, then run the real window action
+  function animateThen(cls, ms, action) {
+    if (!animationsOn()) return action();
+    appEl.classList.add(cls);
+    setTimeout(action, ms);
+  }
 
   // ── INTRO ───────────────────────────────────────────────────────────────────
-  const intro = document.getElementById('intro');
+  const intro = document.getElementById("intro");
 
   if (settings.showIntro === false) {
-    // Skip intro entirely
     intro.remove();
+    replay("anim-enter");
   } else {
     setTimeout(() => {
-      intro.classList.add('fade-out');
-      intro.addEventListener('animationend', () => intro.remove(), { once: true });
+      intro.classList.add("fade-out");
+      replay("anim-enter");
+      intro.addEventListener("animationend", () => intro.remove(), { once: true });
     }, 1800);
   }
 
-  // Load Bg Color -- ** //
-  document.documentElement.style.setProperty(
-    "--term-bg",
-    settings.theme.background
-  );
+  // ── GIF BACKGROUND ──────────────────────────────────────────────────────────
+  const gifImg = document.getElementById("gif-layer");
 
-  // ── XTERM ───────────────────────────────────────────────────────────────────
-  // Strip non-xterm keys before passing to Terminal (showIntro / startupEnabled
-  // are app-only flags and must not be passed to xterm)
-  function buildXtermOptions(s) {
-    const { showIntro, startupEnabled, ...xtermOpts } = s;
-    return xtermOpts;
+  // C:\Users\me\a b.gif  ->  file:///C:/Users/me/a%20b.gif
+  function toFileUrl(p) {
+    const clean = p.replace(/\\/g, "/").replace(/^\/+/, "");
+    return encodeURI("file:///" + clean).replace(/#/g, "%23").replace(/\?/g, "%3F");
   }
 
-  const xtermOptions = settings.startupEnabled !== false ? buildXtermOptions(settings) : {};
-  const term = new Terminal(xtermOptions);
-  window.term = term;
+  function applyGif(s) {
+    const p = (s.backgroundGif ?? "").trim();
+    if (!p) {
+      gifImg.hidden = true;
+      gifImg.removeAttribute("src");
+      return;
+    }
+    gifImg.style.opacity   = Number.isFinite(s.gifOpacity) ? s.gifOpacity : 0.35;
+    gifImg.style.objectFit = s.gifFit ?? "cover";
+    const url = toFileUrl(p);
+    if (gifImg.getAttribute("src") !== url) gifImg.src = url;
+    gifImg.hidden = false;
+  }
+  gifImg.addEventListener("error", () => { gifImg.hidden = true; }); // bad path: just hide it
+  applyGif(settings);
 
-  const fitAddon      = new FitAddon.FitAddon();
-  const webLinksAddon = new WebLinksAddon.WebLinksAddon();
+  // ── TABS ────────────────────────────────────────────────────────────────────
+  const termContainer = document.getElementById("term-container");
+  const tabsEl        = document.getElementById("tabs");
+  const titlePath     = document.getElementById("title-path");
 
-  term.loadAddon(fitAddon);
-  term.loadAddon(webLinksAddon);
-  term.open(document.getElementById('term-container'));
-  fitAddon.fit();
-  term.focus();
+  const tabs    = new Map();   // id -> { id, term, fit, pane, cwd }
+  const order   = [];          // tab ids, left to right
+  const pending = new Map();   // output that arrived before its tab was registered
+  let activeId  = null;
+  let homeDir   = "";
+  let lastCwd   = "";
+
+  const activeTab = () => tabs.get(activeId);
+
+  function termOptions() {
+    return currentSettings.startupEnabled !== false
+      ? buildXtermOptions(currentSettings)
+      : { allowTransparency: true, theme: { background: "#00000000" } };
+  }
+
+  function prettyPath(p) {
+    let s = (p ?? "").replace(/\\/g, "/").replace(/\/$/, "") || "/";
+    const home = homeDir.replace(/\\/g, "/");
+    if (home && (s === home || s.startsWith(home + "/"))) s = "~" + s.slice(home.length);
+    // Long paths: keep the root and the last two folders
+    const parts = s.split("/");
+    if (s.length > 48 && parts.length > 4) s = [parts[0], "…", ...parts.slice(-2)].join("/");
+    return s;
+  }
+
+  function tabLabel(tab) {
+    if (!tab.cwd) return "Terminal";
+    const s = prettyPath(tab.cwd);
+    if (s === "~" || s === "/") return s;
+    return s.split("/").filter(Boolean).pop() || s;
+  }
+
+  function updateTitle() {
+    const tab = activeTab();
+    const p = tab?.cwd || lastCwd || homeDir;
+    const shown = prettyPath(p) || "~";
+    titlePath.textContent = shown;
+    titlePath.title = p;
+    document.title = `Phi — ${shown}`;
+  }
+
+  function renderTabs() {
+    tabsEl.innerHTML = "";
+    for (const id of order) {
+      const tab = tabs.get(id);
+      const el = document.createElement("div");
+      el.className = "tab" + (id === activeId ? " active" : "");
+      el.title = tab.cwd || "";
+
+      const label = document.createElement("span");
+      label.className = "tab-title";
+      label.textContent = tabLabel(tab);
+
+      const x = document.createElement("button");
+      x.className = "tab-x";
+      x.textContent = "×";
+      x.title = "Close tab";
+      x.addEventListener("click", e => { e.stopPropagation(); closeTab(id); });
+
+      el.append(label, x);
+      el.addEventListener("click", () => setActive(id));
+      el.addEventListener("auxclick", e => { if (e.button === 1) closeTab(id); }); // middle-click
+      tabsEl.appendChild(el);
+    }
+    tabsEl.querySelector(".tab.active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  function setActive(id) {
+    if (!tabs.has(id)) return;
+    activeId = id;
+    for (const t of tabs.values()) {
+      t.pane.classList.remove("measuring");
+      t.pane.classList.toggle("active", t.id === id);
+    }
+    const tab = tabs.get(id);
+    window.term = tab.term; // copy-paste.js and friends keep working
+    renderTabs();
+    updateTitle();
+    requestAnimationFrame(() => {
+      tab.fit.fit();
+      api.resize(id, tab.term.cols, tab.term.rows);
+      tab.term.focus();
+    });
+  }
+
+  function cycleTab(dir) {
+    if (order.length < 2) return;
+    const i = order.indexOf(activeId);
+    setActive(order[(i + dir + order.length) % order.length]);
+  }
+
+  // Ctrl+Shift+T new, Ctrl+Shift+W close, Ctrl+Tab / Ctrl+Shift+Tab cycle, Ctrl+1..9 jump.
+  // Shift variants are used so Ctrl+T / Ctrl+W still reach the shell.
+  function handleHotkey(e) {
+    if (e.type !== "keydown" || !e.ctrlKey) return true;
+    const k = e.key.toLowerCase();
+    const swallow = () => { e.preventDefault(); return false; };
+
+    if (e.shiftKey && k === "t") { createTab(); return swallow(); }
+    if (e.shiftKey && k === "w") { closeTab(activeId); return swallow(); }
+    if (k === "tab") { cycleTab(e.shiftKey ? -1 : 1); return swallow(); }
+    if (!e.shiftKey && /^[1-9]$/.test(k)) {
+      const id = order[Number(k) - 1];
+      if (id !== undefined) setActive(id);
+      return swallow();
+    }
+    return true;
+  }
+
+  async function createTab() {
+    const pane = document.createElement("div");
+    pane.className = "term-pane measuring";
+    termContainer.appendChild(pane);
+
+    const term = new Terminal(termOptions());
+    const fit  = new FitAddon.FitAddon();
+    term.loadAddon(fit);
+    term.loadAddon(new WebLinksAddon.WebLinksAddon());
+    term.open(pane);
+    fit.fit();
+
+    const id  = await api.createShell(term.cols, term.rows);
+    const tab = { id, term, fit, pane, cwd: "" };
+    tabs.set(id, tab);
+    order.push(id);
+
+    term.attachCustomKeyEventHandler(handleHotkey);
+    term.onData(data => api.sendInput(id, data));
+
+    // The shell reports its directory with OSC 7 on every prompt (see main.ts)
+    term.parser.registerOscHandler(7, data => {
+      let p = data.replace(/^file:\/\/[^/]*/, "");
+      try { p = decodeURIComponent(p); } catch {}
+      if (/^\/[A-Za-z]:/.test(p)) p = p.slice(1); // /C:/Users → C:/Users
+      tab.cwd = p;
+      lastCwd = p;
+      renderTabs();
+      if (id === activeId) updateTitle();
+      return true;
+    });
+
+    // Flush anything the shell printed while the tab was being registered
+    const early = pending.get(id);
+    if (early) {
+      early.forEach(d => term.write(d));
+      pending.delete(id);
+    }
+
+    setActive(id);
+  }
+
+  function removeTab(id) {
+    const tab = tabs.get(id);
+    if (!tab) return;
+    const i = order.indexOf(id);
+    tab.term.dispose();
+    tab.pane.remove();
+    tabs.delete(id);
+    order.splice(i, 1);
+
+    if (order.length === 0) { api.windowClose(); return; } // last tab closed
+    if (id === activeId) setActive(order[Math.min(i, order.length - 1)]);
+    else renderTabs();
+  }
+
+  function closeTab(id) {
+    if (!tabs.has(id)) return;
+    api.closeShell(id);
+    removeTab(id);
+  }
+
+  document.getElementById("tab-new").addEventListener("click", () => createTab());
+
+  // Shell output / exit, routed by tab id
+  api.onOutput(({ id, data }) => {
+    const tab = tabs.get(id);
+    if (tab) {
+      tab.term.write(data);
+    } else {
+      if (!pending.has(id)) pending.set(id, []);
+      pending.get(id).push(data);
+    }
+  });
+  api.onShellExit(({ id }) => removeTab(id)); // typing `exit` closes the tab
 
   // ── RESIZE ──────────────────────────────────────────────────────────────────
   function notifyResize() {
-    fitAddon.fit();
-    window.electronAPI?.resize(term.cols, term.rows);
+    const tab = activeTab();
+    if (!tab) return;
+    tab.fit.fit();
+    api.resize(tab.id, tab.term.cols, tab.term.rows);
   }
 
-  new ResizeObserver(() => notifyResize())
-    .observe(document.getElementById('term-container'));
+  new ResizeObserver(notifyResize).observe(termContainer);
+  window.addEventListener("resize", notifyResize);
 
-  window.addEventListener('resize', notifyResize);
+  // ── LIVE SETTINGS UPDATES ───────────────────────────────────────────────────
+  api.onSettingsChange((s) => {
+    currentSettings = s;
+    syncAnimToggle();
+    applyGlass(s);
+    applyGif(s);
 
+    for (const { term } of tabs.values()) {
+      term.options.fontFamily  = s.fontFamily;
+      term.options.fontSize    = s.fontSize;
+      term.options.lineHeight  = s.lineHeight;
+      term.options.cursorStyle = s.cursorStyle;
+      term.options.cursorBlink = s.cursorBlink;
+      term.options.scrollback  = s.scrollback;
+      term.options.theme       = xtermTheme(s);
+    }
 
-  // --- Updating ---------------------------------------------------------------
-  window.electronAPI.onSettingsChange((settings) => {
-
-    // background theme
-    document.documentElement.style.setProperty(
-      "--term-bg",
-      settings.theme.background
-    );
-
-    // font update
-    term.options.fontFamily = settings.fontFamily;
-    term.options.fontSize = settings.fontSize;
-    term.options.cursorBlink = settings.cursorBlink;
-
-    // theme update
-    term.options.theme = settings.theme;
-
-    // refresh layout
-    term.refresh(0, term.rows - 1);
+    notifyResize();
+    const t = activeTab();
+    t?.term.refresh(0, t.term.rows - 1);
   });
 
-  // ── I/O ─────────────────────────────────────────────────────────────────────
-  term.onData(data => window.electronAPI?.sendInput(data));
+  // ── HOME DIR (for "~" in paths) ─────────────────────────────────────────────
+  api?.getCwd?.().then(p => {
+    homeDir = p ?? "";
+    renderTabs();
+    updateTitle();
+  });
 
-  const api = window.electronAPI;
-  if (api) {
-    api.onOutput?.(data => {
-      term.write(data);
-      const osc7 = data.match(/\x1b\]7;file:\/\/[^/]*([^\x07\x1b]+)[\x07\x1b]/);
-      if (osc7) {
-        const p = decodeURIComponent(osc7[1]);
-        // (status bar removed — no bcwd element)
-      }
-    });
-  }
+  // ── FOCUS STATE ─────────────────────────────────────────────────────────────
+  window.addEventListener("focus", () => document.body.classList.remove("blurred"));
+  window.addEventListener("blur",  () => document.body.classList.add("blurred"));
 
   // ── WINDOW BUTTONS ──────────────────────────────────────────────────────────
-  document.getElementById('btn-close')
-    .addEventListener('click', e => { e.stopPropagation(); api?.windowClose();    });
-  document.getElementById('btn-min')
-    .addEventListener('click', e => { e.stopPropagation(); api?.windowMinimize(); });
-  document.getElementById('btn-zoom')
-    .addEventListener('click', e => { e.stopPropagation(); api?.windowMaximize(); });
+  document.getElementById("btn-close").addEventListener("click", e => {
+    e.stopPropagation();
+    animateThen("anim-close", 170, () => api?.windowClose());
+  });
 
-  // ── SETTINGS PANEL ──────────────────────────────────────────────────────────
-  const overlay       = document.getElementById('settings-overlay');
-  const btnSettings   = document.getElementById('btn-settings');
-  const spCloseBtn    = document.getElementById('sp-close-btn');
-  const saveBtn       = document.getElementById('sp-save-btn');
-  const spMsg         = document.getElementById('sp-msg');
+  document.getElementById("btn-min").addEventListener("click", e => {
+    e.stopPropagation();
+    animateThen("anim-minimize", 190, () => api?.windowMinimize());
+  });
 
-  // ── Color key → swatch bg sync ──────────────────────────────────────────────
-  const COLOR_KEYS = [
-    'background','foreground','cursor','cursorAccent',
-    'black','red','green','yellow','blue','magenta','cyan','white',
-    'brightBlack','brightRed','brightGreen','brightYellow',
-    'brightBlue','brightMagenta','brightCyan','brightWhite'
-  ];
+  document.getElementById("btn-zoom").addEventListener("click", e => {
+    e.stopPropagation();
+    api?.windowMaximize(); // the pulse plays when the state event comes back
+  });
 
-  function setSwatchBg(key, val) {
-    const sw = document.getElementById('sw-' + key);
-    if (sw) sw.style.background = val;
-  }
-
-  // Wire each color picker ↔ hex input ↔ swatch
-  COLOR_KEYS.forEach(key => {
-    const hex = document.getElementById('s-' + key);
-    const cp  = document.getElementById('cp-' + key);
-    if (!hex) return;
-    hex.addEventListener('input', () => {
-      setSwatchBg(key, hex.value);
-      if (cp) {
-        // only sync picker for plain #rrggbb values
-        if (/^#[0-9a-fA-F]{6}$/.test(hex.value)) cp.value = hex.value;
-      }
-    });
-    if (cp) {
-      cp.addEventListener('input', () => {
-        hex.value = cp.value;
-        setSwatchBg(key, cp.value);
-      });
+  // Native actions also land here: title-bar double-click, Aero Snap,
+  // Win+Up/Down, taskbar click
+  api?.onWindowState?.(state => {
+    switch (state) {
+      case "minimize":
+        break; // anim-minimize stays on so the content is hidden while minimized
+      case "restore":
+        appEl.classList.remove("anim-minimize", "anim-close");
+        replay("anim-enter");
+        break;
+      case "maximize":
+      case "unmaximize":
+        document.body.classList.toggle("maximized", state === "maximize");
+        replay("anim-resize");
+        break;
     }
   });
 
+  api?.onWindowMove?.(isMoving => {
+    if (!animationsOn()) return;
+    appEl.classList.toggle("anim-moving", isMoving);
+  });
 
-  // ── Populate panel from settings object ─────────────────────────────────────
+  // ── SETTINGS PANEL ──────────────────────────────────────────────────────────
+  const overlay     = document.getElementById("settings-overlay");
+  const btnSettings = document.getElementById("btn-settings");
+  const spCloseBtn  = document.getElementById("sp-close-btn");
+  const saveBtn     = document.getElementById("sp-save-btn");
+  const spMsg       = document.getElementById("sp-msg");
+
+  const BASE_COLORS = [
+    ["background",          "Background tint", true],
+    ["foreground",          "Foreground",      true],
+    ["cursor",              "Cursor",          true],
+    ["cursorAccent",        "Cursor accent",   true],
+    ["selectionBackground", "Selection",       false], // rgba, no picker
+  ];
+
+  const ANSI_NAMES = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"];
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  const ANSI_COLORS = ANSI_NAMES.flatMap(n => [
+    [n, cap(n), true],
+    ["bright" + cap(n), "Bright " + cap(n), true],
+  ]);
+
+  const COLOR_KEYS = [...BASE_COLORS, ...ANSI_COLORS].map(([key]) => key);
+
+  function colorRow([key, label, picker]) {
+    return `
+      <div class="sp-color-row">
+        <span class="sp-color-label">${label}</span>
+        <div class="sp-color-wrap">
+          <div class="sp-color-swatch" id="sw-${key}">
+            ${picker ? `<input type="color" id="cp-${key}" />` : ""}
+          </div>
+          <input type="text" class="sp-color-hex" id="s-${key}" maxlength="40" />
+        </div>
+      </div>`;
+  }
+
+  document.getElementById("base-colors").innerHTML = BASE_COLORS.map(colorRow).join("");
+  document.getElementById("ansi-colors").innerHTML = ANSI_COLORS.map(colorRow).join("");
+
+  const isHex6 = v => /^#[0-9a-fA-F]{6}$/.test(v);
+
+  function setSwatchBg(key, val) {
+    const sw = document.getElementById("sw-" + key);
+    if (sw) sw.style.background = val;
+  }
+
+  // Wire picker ↔ text field ↔ swatch
+  COLOR_KEYS.forEach(key => {
+    const hex = document.getElementById("s-" + key);
+    const cp  = document.getElementById("cp-" + key);
+    hex.addEventListener("input", () => {
+      setSwatchBg(key, hex.value);
+      if (cp && isHex6(hex.value)) cp.value = hex.value;
+    });
+    cp?.addEventListener("input", () => {
+      hex.value = cp.value;
+      setSwatchBg(key, cp.value);
+    });
+  });
+
+  // Tint opacity slider label
+  const opacityInput = document.getElementById("s-backgroundOpacity");
+  const opacityVal   = document.getElementById("v-backgroundOpacity");
+  const showOpacity  = () => { opacityVal.textContent = Math.round(opacityInput.value * 100) + "%"; };
+  opacityInput.addEventListener("input", showOpacity);
+
+  // GIF opacity slider label + file picker
+  const gifOpacityInput = document.getElementById("s-gifOpacity");
+  const gifOpacityVal   = document.getElementById("v-gifOpacity");
+  const showGifOpacity  = () => { gifOpacityVal.textContent = Math.round(gifOpacityInput.value * 100) + "%"; };
+  gifOpacityInput.addEventListener("input", showGifOpacity);
+
+  document.getElementById("btn-browse-gif").addEventListener("click", async () => {
+    const picked = await api?.pickGif?.();
+    if (picked) document.getElementById("s-backgroundGif").value = picked;
+  });
+
   function populatePanel(s) {
-    // Startup toggles
-    document.getElementById('toggle-intro').checked   = s.showIntro        !== false;
-    document.getElementById('toggle-startup').checked = s.startupEnabled   !== false;
+    document.getElementById("s-windowMaterial").value = s.windowMaterial ?? "acrylic";
+    opacityInput.value = s.backgroundOpacity ?? 0.35;
+    showOpacity();
+    document.getElementById("s-animations").checked = s.animations !== false;
 
-    // Font
-    document.getElementById('s-fontFamily').value  = s.fontFamily  ?? "'Fira', monospace";
-    document.getElementById('s-fontSize').value    = s.fontSize    ?? 13;
-    document.getElementById('s-lineHeight').value  = s.lineHeight  ?? 1;
+    document.getElementById("s-backgroundGif").value = s.backgroundGif ?? "";
+    gifOpacityInput.value = s.gifOpacity ?? 0.35;
+    showGifOpacity();
+    document.getElementById("s-gifFit").value = s.gifFit ?? "cover";
 
-    // Cursor
-    document.getElementById('s-cursorStyle').value               = s.cursorStyle               ?? 'block';
-    document.getElementById('s-cursorBlink').checked             = s.cursorBlink               !== false;
-    document.getElementById('s-cursorSmoothCaretAnimation').checked = s.cursorSmoothCaretAnimation !== false;
+    document.getElementById("toggle-intro").checked   = s.showIntro      !== false;
+    document.getElementById("toggle-startup").checked = s.startupEnabled !== false;
 
-    // Terminal
-    document.getElementById('s-scrollback').value = s.scrollback ?? 5000;
+    document.getElementById("s-fontFamily").value = s.fontFamily ?? "'Fira', monospace";
+    document.getElementById("s-fontSize").value   = s.fontSize   ?? 13;
+    document.getElementById("s-lineHeight").value = s.lineHeight ?? 1;
 
-    // Theme colors
+    document.getElementById("s-cursorStyle").value                  = s.cursorStyle ?? "block";
+    document.getElementById("s-cursorBlink").checked                = s.cursorBlink !== false;
+    document.getElementById("s-cursorSmoothCaretAnimation").checked = s.cursorSmoothCaretAnimation !== false;
+
+    document.getElementById("s-scrollback").value = s.scrollback ?? 5000;
+
     const t = s.theme ?? {};
     COLOR_KEYS.forEach(key => {
-      const val = t[key] ?? '';
-      const hex = document.getElementById('s-' + key);
-      const cp  = document.getElementById('cp-' + key);
-      if (hex) hex.value = val;
+      const val = t[key] ?? "";
+      document.getElementById("s-" + key).value = val;
       setSwatchBg(key, val);
-      if (cp && /^#[0-9a-fA-F]{6}$/.test(val)) cp.value = val;
+      const cp = document.getElementById("cp-" + key);
+      if (cp && isHex6(val)) cp.value = val;
     });
   }
 
-  // ── Collect panel back into settings object ──────────────────────────────────
   function collectPanel(existing) {
     const s = { ...existing };
 
-    s.showIntro        = document.getElementById('toggle-intro').checked;
-    s.startupEnabled   = document.getElementById('toggle-startup').checked;
-    s.fontFamily       = document.getElementById('s-fontFamily').value;
-    s.fontSize         = parseFloat(document.getElementById('s-fontSize').value);
-    s.lineHeight       = parseFloat(document.getElementById('s-lineHeight').value);
-    s.cursorStyle      = document.getElementById('s-cursorStyle').value;
-    s.cursorBlink      = document.getElementById('s-cursorBlink').checked;
-    s.cursorSmoothCaretAnimation = document.getElementById('s-cursorSmoothCaretAnimation').checked;
-    s.scrollback       = parseInt(document.getElementById('s-scrollback').value, 10);
+    s.windowMaterial    = document.getElementById("s-windowMaterial").value;
+    s.backgroundOpacity = parseFloat(opacityInput.value);
+    s.animations        = document.getElementById("s-animations").checked;
+
+    s.backgroundGif = document.getElementById("s-backgroundGif").value.trim();
+    s.gifOpacity    = parseFloat(gifOpacityInput.value);
+    s.gifFit        = document.getElementById("s-gifFit").value;
+
+    s.showIntro      = document.getElementById("toggle-intro").checked;
+    s.startupEnabled = document.getElementById("toggle-startup").checked;
+    s.fontFamily     = document.getElementById("s-fontFamily").value;
+    s.fontSize       = parseFloat(document.getElementById("s-fontSize").value);
+    s.lineHeight     = parseFloat(document.getElementById("s-lineHeight").value);
+    s.cursorStyle    = document.getElementById("s-cursorStyle").value;
+    s.cursorBlink    = document.getElementById("s-cursorBlink").checked;
+    s.cursorSmoothCaretAnimation = document.getElementById("s-cursorSmoothCaretAnimation").checked;
+    s.scrollback     = parseInt(document.getElementById("s-scrollback").value, 10);
 
     s.theme = { ...(s.theme ?? {}) };
     COLOR_KEYS.forEach(key => {
-      const val = document.getElementById('s-' + key)?.value ?? '';
+      const val = document.getElementById("s-" + key).value.trim();
       if (val) s.theme[key] = val;
     });
 
     return s;
   }
 
-  let _cachedSettings = {};
+  let cachedSettings = {};
 
   async function openPanel() {
-    _cachedSettings = await api?.getSettings?.() ?? {};
-    populatePanel(_cachedSettings);
-    overlay.classList.add('open');
+    cachedSettings = (await api?.getSettings?.()) ?? {};
+    populatePanel(cachedSettings);
+    overlay.classList.add("open");
   }
+
   function closePanel() {
-    overlay.classList.remove('open');
-    term.focus();
+    overlay.classList.remove("open");
+    activeTab()?.term.focus();
   }
 
-  btnSettings.addEventListener('click', e => {
+  btnSettings.addEventListener("click", e => {
     e.stopPropagation();
-    overlay.classList.contains('open') ? closePanel() : openPanel();
+    overlay.classList.contains("open") ? closePanel() : openPanel();
   });
-  spCloseBtn.addEventListener('click', closePanel);
-  overlay.addEventListener('click', e => { if (e.target === overlay) closePanel(); });
+  spCloseBtn.addEventListener("click", closePanel);
+  overlay.addEventListener("click", e => { if (e.target === overlay) closePanel(); });
 
+  let msgTimer = null;
   function showMsg(text, isError = false) {
     spMsg.textContent = text;
-    spMsg.classList.toggle('error', isError);
-    spMsg.classList.add('visible');
-    setTimeout(() => spMsg.classList.remove('visible'), 2400);
+    spMsg.classList.toggle("error", isError);
+    spMsg.classList.add("visible");
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => spMsg.classList.remove("visible"), 2400);
   }
 
-  saveBtn.addEventListener('click', async () => {
-    const updated = collectPanel(_cachedSettings);
-    _cachedSettings = updated;
+  saveBtn.addEventListener("click", async () => {
+    const updated = collectPanel(cachedSettings);
     try {
       await api?.saveSettings?.(updated);
-      showMsg('Applyed');
-    } catch {
-      showMsg('Applyed');
+      cachedSettings = updated;
+      showMsg("Applied");
+    } catch (err) {
+      console.error(err);
+      showMsg("Failed to save", true);
     }
   });
+
+  // ── OPEN THE FIRST TAB ──────────────────────────────────────────────────────
+  await createTab();
 </script>
 
 <script src="./scripts/copy-paste.js"></script>
