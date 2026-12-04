@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, dialog } from "electron";
 import * as path from "path";
 import * as os from "os";
 import * as pty from "node-pty";
+import { execFile } from "child_process";
 import * as fs from "fs";
 
 type Material = "acrylic" | "mica" | "tabbed" | "none";
@@ -297,6 +298,71 @@ ipcMain.on("window:maximize", () => {
   if (mainWindow?.isMaximized()) mainWindow.unmaximize();
   else mainWindow?.maximize();
 });
+
+// ── CPU: compare cumulative CPU times between two samples
+function cpuTimes() {
+  let idle = 0, total = 0;
+  for (const c of os.cpus()) {
+    for (const t of Object.values(c.times)) total += t;
+    idle += c.times.idle;
+  }
+  return { idle, total };
+}
+let prevCpu = cpuTimes();
+function cpuPercent() {
+  const cur = cpuTimes();
+  const dIdle = cur.idle - prevCpu.idle;
+  const dTotal = cur.total - prevCpu.total;
+  prevCpu = cur;
+  return dTotal > 0 ? Math.round((1 - dIdle / dTotal) * 100) : 0;
+}
+
+// ── GPU: polled in the background and cached, because the queries are slow
+let gpuPercent: number | null = null;
+let gpuBusy = false;
+
+function run(cmd: string, args: string[]): Promise<string> {
+  return new Promise((resolve, reject) => {
+    execFile(cmd, args, { windowsHide: true, timeout: 4000 }, (err, out) =>
+      err ? reject(err) : resolve(out.toString())
+    );
+  });
+}
+
+async function pollGpu() {
+  if (gpuBusy) return;
+  gpuBusy = true;
+  try {
+    // NVIDIA
+    const out = await run("nvidia-smi", [
+      "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits",
+    ]);
+    gpuPercent = Math.min(100, parseInt(out.split("\n")[0], 10));
+  } catch {
+    try {
+      // Any GPU on Windows 10+ (AMD / Intel / NVIDIA): sum of 3D engine usage
+      const out = await run("powershell", [
+        "-NoProfile", "-Command",
+        "(Get-Counter '\\GPU Engine(*engtype_3D)\\Utilization Percentage').CounterSamples | Measure-Object CookedValue -Sum | ForEach-Object { [math]::Round($_.Sum) }",
+      ]);
+      const v = parseInt(out.trim(), 10);
+      gpuPercent = Number.isFinite(v) ? Math.min(100, v) : null;
+    } catch {
+      gpuPercent = null;
+    }
+  } finally {
+    gpuBusy = false;
+  }
+}
+pollGpu();
+setInterval(pollGpu, 2500);
+
+ipcMain.handle("stats:get", () => ({
+  cpu: cpuPercent(),
+  gpu: gpuPercent,
+  ramUsed: os.totalmem() - os.freemem(),
+  ramTotal: os.totalmem(),
+}));
 
 // ── APP START ────────────────────────────────────────────
 

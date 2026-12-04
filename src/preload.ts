@@ -16,6 +16,14 @@ contextBridge.exposeInMainWorld("electronAPI", {
   onSettingsChange: (cb: Listener<any>) => on("settings:changed", cb),
   pickGif:          (): Promise<string | null> => ipcRenderer.invoke("dialog:pickGif"),
 
+  // System stats (CPU / GPU / RAM)
+  getStats: (): Promise<{
+    cpu: number;
+    gpu: number | null;
+    ramUsed: number;
+    ramTotal: number;
+  }> => ipcRenderer.invoke("stats:get"),
+
   // Shell (one per tab)
   createShell: (cols: number, rows: number): Promise<number> =>
     ipcRenderer.invoke("shell:create", { cols, rows }),
@@ -89,7 +97,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     return () =>
       ipcRenderer.removeListener("shell:output", handler);
   },
-
+  
   getSettings: (): Promise<Settings> =>
     ipcRenderer.invoke("settings:get"),
 

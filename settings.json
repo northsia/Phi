@@ -7,8 +7,11 @@
   "scrollback": 5000,
   "cursorSmoothCaretAnimation": true,
   "windowMaterial": "acrylic",
-  "backgroundOpacity": 0.45,
+  "backgroundOpacity": 0.6,
   "animations": true,
+  "backgroundGif": "C:\\Users\\me7a1\\Downloads\\7463d78d184c43bb878ee9b63d5e8652.gif",
+  "gifOpacity": 0.2,
+  "gifFit": "contain",
   "theme": {
     "background": "#000000",
     "foreground": "#ffffff",
@@ -32,6 +35,6 @@
     "brightCyan": "#4ec9b0",
     "brightWhite": "#ffffff"
   },
-  "showIntro": true,
+  "showIntro": false,
   "startupEnabled": true
 }
