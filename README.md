@@ -13,6 +13,10 @@
 <img width="1917" height="1078" alt="image" src="https://github.com/user-attachments/assets/e40456f3-1715-4c0e-8fbf-eed7eafdacd6" />
 
 
+<img width="1187" height="817" alt="image" src="https://github.com/user-attachments/assets/ca233659-5162-4a01-ba8a-2f79cd7d0169" />
+
+
+
 ## Features
 
 - Powered by `node-pty` and `xterm.js` for native shell performance
